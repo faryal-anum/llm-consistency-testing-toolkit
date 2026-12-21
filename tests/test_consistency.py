@@ -24,3 +24,29 @@ class TestConsistency(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+from consistency import contradiction_pairs, evaluate_batch, numeric_consistency
+
+class TestAdvancedChecks(unittest.TestCase):
+    def test_contradiction_pair_detected(self):
+        answers = ["The Earth is flat.", "The Earth is not flat."]
+        self.assertEqual(contradiction_pairs(answers), [(0, 1)])
+
+    def test_no_contradiction_when_both_negate(self):
+        answers = ["The Earth is not flat.", "It is not true that the Earth is flat."]
+        self.assertEqual(contradiction_pairs(answers), [])
+
+    def test_numeric_consistency(self):
+        answers = ["366 days", "There are 366 days", "365 days"]
+        self.assertAlmostEqual(numeric_consistency(answers), 2 / 3)
+
+    def test_numeric_consistency_without_numbers(self):
+        self.assertEqual(numeric_consistency(["yes", "yes indeed"]), 1.0)
+
+    def test_batch_report_flags_inconsistent(self):
+        report = evaluate_batch({
+            "Q1": ["The heart pumps blood.", "Blood is pumped by the heart."],
+            "Q2": ["Cats are mammals.", "Quantum tunnelling enables diodes."],
+        })
+        self.assertEqual(len(report.flagged), 1)
+        self.assertIn("overall_consistency", report.to_json())
