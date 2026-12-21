@@ -1,26 +1,46 @@
 # LLM Consistency Testing Toolkit
 
-A small, model agnostic Python toolkit for testing whether a large language model answers the same question consistently when it is asked in different words. Inconsistent answers are an early warning sign of knowledge gaps and unreliable responses, so this kind of testing matters before LLM based tools are trusted in real software.
+A model agnostic Python toolkit for testing whether a large language model answers the same question consistently when it is asked in different words. Inconsistent answers are an early warning sign of knowledge gaps and unreliable responses, so this kind of testing matters before LLM based tools are trusted in real software.
 
 ## How it works
 
-1. `paraphrase_variants(question)` generates prompt variants that ask the same question in different phrasings.
-2. You collect the model's answers to those variants, from any API, local model, or manual session.
-3. `evaluate_answers(question, answers)` scores pairwise agreement between answers and returns a consistency verdict.
+```mermaid
+flowchart LR
+    Q[Question] --> P[Paraphrase variants]
+    P --> M[Any LLM: API, local model, or manual session]
+    M --> A[Collected answers]
+    A --> S[Pairwise similarity scoring]
+    A --> C[Contradiction pair detection]
+    A --> N[Numeric agreement check]
+    S --> R[Consistency report]
+    C --> R
+    N --> R
+    R --> F{Consistent?}
+    F -->|Yes| OK[Accept]
+    F -->|No| H[Flag for human review]
+```
+
+## Features
+
+- Paraphrase prompt generation for the same question
+- Pairwise answer agreement scoring (bag of words cosine similarity)
+- Contradiction detection: pairs where one answer negates and the other does not
+- Numeric answer consistency for factual questions with numbers
+- Batch evaluation across many questions with JSON report export
+- Zero external dependencies, Python 3.10 or newer
 
 ## Quick start
 
 ```bash
 python examples/demo.py
+python examples/batch_demo.py
 python -m unittest discover tests
 ```
-
-No external dependencies; Python 3.10 or newer.
 
 ## Example
 
 ```python
-from consistency import evaluate_answers
+from consistency import evaluate_answers, evaluate_batch
 
 report = evaluate_answers(
     "Which organ pumps blood through the human body?",
@@ -28,8 +48,29 @@ report = evaluate_answers(
      "Blood is pumped around the body by the heart."],
 )
 print(report.summary())
+
+batch = evaluate_batch({"How many days in a leap year?": ["366 days", "366 days"]})
+print(batch.to_json())
 ```
+
+## Project structure
+
+```
+src/consistency.py        scoring, contradiction and numeric checks, batch reports
+examples/demo.py          single question demo
+examples/batch_demo.py    batch evaluation with JSON output
+tests/test_consistency.py unit tests
+docs/design.md            design notes and limitations
+```
+
+## Limitations
+
+Similarity is lexical, not semantic: two correct answers in very different words can score low, and a fluent wrong answer can score high. The toolkit flags cases for human review; it does not replace it. See [docs/design.md](docs/design.md).
 
 ## Author
 
-Faryal Anum, Lecturer in Software Engineering, NASTP Institute of Information Technology (NIIT), Lahore. Research interests: trustworthy AI, AI system testing, and software quality.
+Faryal Anum, Software Engineer. Research interests: trustworthy AI, AI system testing, and software quality.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
